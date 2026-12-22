@@ -23,6 +23,7 @@
  * <https://mrcpp.readthedocs.io/>
  */
 
+#include <cstdlib>
 #include "CompFunction.h"
 #include "Bank.h"
 #include "Printer.h"
@@ -703,7 +704,9 @@ template <int D> void add(CompFunction<D> &out, ComplexDouble a, CompFunction<D>
  * OMP parallel, but not MPI parallel
  */
 template <int D> void linear_combination(CompFunction<D> &out, const std::vector<ComplexDouble> &c, std::vector<CompFunction<D>> &inp, double prec, bool conjugate) {
-    double thrs = MachineZero;
+    // zora-probe switch: ZC_LC_THRS=<value> replaces the skip threshold of linear_combination (default MachineZero)
+    static const double zc_lc_thrs = (std::getenv("ZC_LC_THRS") != nullptr) ? std::atof(std::getenv("ZC_LC_THRS")) : MachineZero;
+    double thrs = zc_lc_thrs;
     bool need_to_add = not(out.isShared()) or mpi::share_master();
     bool share = out.isShared();
     out.func_ptr->data = inp[0].func_ptr->data;
