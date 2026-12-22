@@ -71,12 +71,11 @@ namespace zc_frozen_map {
 //  - G: HelmholtzOperator(mra, mu, prec), output built from roots at absolute prec, rescaled -1/(2 pi) (HelmholtzVector.cpp:139-157).
 // Mode "fixed": everything projected onto the grid of the 1s tree (copy_grid, maxIter 0, derivative output projected back),
 // no crop unless ZC_FM_CROP=1 -> a linear map on a fixed space, power iteration gives its spectral radius.
-// Mode "fd" (3): see applyMapFD (the code's map itself). Mode "lin" (2): see applyMapLin. Mode "adapt" (1): the code's own grid building and crops applied to delta ALONE; delta is rescaled to norm ZC_FM_AMP before each application
-// (absolute thresholds then act as on an orbital of that norm; relative ones are scale free).
-// Knobs (env, comma lists): ZC_FM_ORDERS(9) ZC_FM_PRECS(1e-6) ZC_FM_POS(1: 0 origin, 1 HOBr Br, 2 generic) ZC_FM_MODES(0,2:
-// 0 fixed, 1 adapt, 2 lin, 3 fd) ZC_FM_REPROJ(1) ZC_FM_FDREL(0.1: a = 0.1 prec) ZC_FM_NL(0: FD check after lin) ZC_FM_NL_AMPS ZC_FM_SEEDS(0,1,2: noise, alt top-degree on deepest leaves, smooth) ZC_FM_DERS(55: abgv_55, 00: abgv_00)
-// ZC_FM_NUC(0 HFYGB, 1 Gaussian) ZC_FM_ORB(1 ZORA-like 1s, 0 NR 1s) ZC_FM_NITER(20) ZC_FM_USEV(1) ZC_FM_CROP(-1: mode default)
-// ZC_FM_AMP(1) ZC_FM_SEEDR(2e-3) ZC_FM_NUCPREC(1e-6) ZC_FM_MAXNODES(30000) ZC_FM_SO(1: spin-orbit part norm at the end).
+// Mode "fd" (3): see applyMapFD (the code's map itself). Mode "lin" (2): see applyMapLin. Mode "adapt" (1): the code's own grid building and crops applied to delta ALONE; delta is rescaled to norm
+// ZC_FM_AMP before each application (absolute thresholds then act as on an orbital of that norm; relative ones are scale free). Knobs (env, comma lists): ZC_FM_ORDERS(9) ZC_FM_PRECS(1e-4)
+// ZC_FM_POS(1: 0 origin, 1 HOBr Br, 2 generic) ZC_FM_MODES(0,2: 0 fixed, 1 adapt, 2 lin, 3 fd) ZC_FM_REPROJ(1) ZC_FM_FDREL(1e-3,0.1: a = fdrel prec) ZC_FM_NL(0: FD check after lin) ZC_FM_NL_AMPS
+// ZC_FM_SEEDS(1; 0,1,2: noise, alt top-degree on deepest leaves, smooth) ZC_FM_DERS(55: abgv_55, 00: abgv_00) ZC_FM_NUC(0 HFYGB, 1 Gaussian) ZC_FM_ORB(1 ZORA-like 1s, 0 NR 1s) ZC_FM_NITER(12)
+// ZC_FM_USEV(1) ZC_FM_CROP(-1: mode default) ZC_FM_AMP(1) ZC_FM_SEEDR(2e-3) ZC_FM_NUCPREC(1e-6) ZC_FM_MAXNODES(30000) ZC_FM_SO(1: spin-orbit part norm at the end).
 
 const double cLight = 137.035999084;
 const double Z = 35.0;
@@ -494,14 +493,14 @@ FTp makeSeed(const Setup &S, int seed, int order, double seedR) {
 
 void runScan() {
     const auto orders = envInts("ZC_FM_ORDERS", {9});
-    const auto precs = envDoubles("ZC_FM_PRECS", {1.0e-6});
+    const auto precs = envDoubles("ZC_FM_PRECS", {1.0e-4});
     const auto positions = envInts("ZC_FM_POS", {1});
     const auto modes = envInts("ZC_FM_MODES", {0, 3});
-    const auto seeds = envInts("ZC_FM_SEEDS", {0, 1, 2});
+    const auto seeds = envInts("ZC_FM_SEEDS", {1});
     const auto ders = envInts("ZC_FM_DERS", {55});
     const int nucModel = envInts("ZC_FM_NUC", {0})[0];
     const int orbModel = envInts("ZC_FM_ORB", {1})[0];
-    const int nIter = envInts("ZC_FM_NITER", {20})[0];
+    const int nIter = envInts("ZC_FM_NITER", {12})[0];
     const bool useV = envInts("ZC_FM_USEV", {1})[0] != 0;
     const int cropFlag = envInts("ZC_FM_CROP", {-1})[0];
     const double amp = envDoubles("ZC_FM_AMP", {1.0})[0];
@@ -511,7 +510,7 @@ void runScan() {
     const bool doSO = envInts("ZC_FM_SO", {1})[0] != 0;
     const bool reproj = envInts("ZC_FM_REPROJ", {1})[0] != 0;
     const bool doNL = envInts("ZC_FM_NL", {0})[0] != 0;
-    const auto fdRels = envDoubles("ZC_FM_FDREL", {1.0e-1}); // FD amplitude a = fdRel * prec (list: one power iteration each)
+    const auto fdRels = envDoubles("ZC_FM_FDREL", {1.0e-3, 1.0e-1}); // FD amplitude a = fdRel * prec (list: one power iteration each)
     const double twoCC = 2.0 * cLight * cLight;
     const double gam = std::sqrt(1.0 - Z * Z / (cLight * cLight));
 
