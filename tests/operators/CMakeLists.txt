@@ -6,6 +6,7 @@ target_sources(mrcpp-tests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/poisson_operator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/schrodinger_evolution_operator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/zc_jump_gain.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/zc_frozen_map.cpp
     )
 
 add_Catch_test(NAME derivative_operator                     LABELS derivative_operator)
@@ -15,3 +16,4 @@ add_Catch_test(NAME identity_convolution                    LABELS identity_conv
 add_Catch_test(NAME poisson_operator                        LABELS poisson_operator)
 add_Catch_test(NAME schrodinger_evolution_operator          LABELS schrodinger_evolution_operator)
 add_Catch_test(NAME zc_jump_gain                            LABELS "zc_jump_gain;long")
+add_Catch_test(NAME zc_frozen_map                           LABELS "zc_frozen_map;long")
