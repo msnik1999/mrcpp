@@ -25,6 +25,8 @@
 
 #include "NodeAllocator.h"
 
+#include <algorithm>
+#include <limits>
 #include <stack>
 
 #include "FunctionNode.h"
@@ -127,6 +129,18 @@ template <int D, typename T> int NodeAllocator<D, T>::alloc(int nNodes, bool coe
 
     // return value is index of first new node
     auto sIdx = this->topStack;
+
+#ifdef MRCPP_ZC_FILL
+    // Experiment build X-06 of the zora-convergence investigation (probe scaffold only): coefficients of
+    // newly allocated nodes are filled, MRCPP_ZC_FILL=1 with quiet NaN, =2 with zeros (control), so that a
+    // read before the first write shows up. Filled per allocation, not per chunk, so that fresh chunks are
+    // not committed as a whole.
+    if (coefs and not this->isShared() and chunk < static_cast<int>(this->coefChunks.size())) {
+        auto *fill_p = reinterpret_cast<double *>(getCoefNoLock(sIdx));
+        auto fill_n = static_cast<size_t>(nNodes) * this->coefsPerNode * (sizeof(T) / sizeof(double));
+        std::fill_n(fill_p, fill_n, (MRCPP_ZC_FILL == 1) ? std::numeric_limits<double>::quiet_NaN() : 0.0);
+    }
+#endif
 
     // fill stack status
     auto &status = this->stackStatus;

@@ -7,6 +7,7 @@ target_sources(mrcpp-tests PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/node_box.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/node_index.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/tree_io.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/zc_fill.cpp
     )
 
 add_Catch_test(NAME band_width                 LABELS "band_width;short")
@@ -17,3 +18,4 @@ add_Catch_test(NAME node_box                   LABELS "node_box;short")
 add_Catch_test(NAME node_index                 LABELS "node_index;short")
 add_Catch_test(NAME tree_io                    LABELS "tree_io;short")
 add_Catch_test(NAME function_tree_constructors LABELS "function_tree_constructors;short")
+add_Catch_test(NAME zc_fill                    LABELS "zc_fill;short")
