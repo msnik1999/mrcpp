@@ -32,6 +32,7 @@
 #include "treebuilders/multiply.h"
 #include "treebuilders/project.h"
 #include "trees/FunctionNode.h"
+#include <algorithm>
 #include <fstream>
 
 #include <any>
@@ -1539,13 +1540,13 @@ void rotate_cplx(CompFunctionVector &Phi, const ComplexMatrix &U, CompFunctionVe
     if (U.rows() < N) MSG_ABORT("Incompatible number of rows for U matrix");
     if (U.cols() < M) MSG_ABORT("Incompatible number of columns for U matrix");
 
-    // Compute the number of components from a function this MPI worker owns, to avoid issues
+    // Compute the number of components from the functions owned by the workers
     int Ncomponents = 1; 
     for (int i = 0; i < N; i++) {
         if (!mrcpp::mpi::my_func(i)) continue;
         Ncomponents = std::max(Ncomponents, Phi[i].Ncomp());
     }
-    Ncomponents = mrcpp::mpi::allreduce_max(Ncomponents, mrcpp::mpi::comm_wrk); // also on a rank that owns no orbital
+    Ncomponents = mrcpp::mpi::allreduce_max(Ncomponents, mrcpp::mpi::comm_wrk); // same on all workers
     // start rotating
     for (int q = 0; q < Ncomponents; q++) {    
         // 1) make union tree without coefficients. Note that the ref tree is always real (in fact it has no coeff)
@@ -1880,6 +1881,8 @@ void rotate(CompFunctionVector &Phi, const ComplexMatrix &U, CompFunctionVector 
             Phi[i].func_ptr->data.c1[q] = {1.0,0.0};
         }
     }
+    // The output trees are overwritten below and include all prefactors
+    for (auto &psi : Psi) std::fill_n(psi.func_ptr->data.c1, 4, ComplexDouble(1.0, 0.0));
 
     //Handling complex case
     for (int i=0; i < N; i++) {
@@ -1903,7 +1906,7 @@ void rotate(CompFunctionVector &Phi, const ComplexMatrix &U, CompFunctionVector 
         if (!mrcpp::mpi::my_func(i)) continue;
         Ncomponents = std::max(Ncomponents, Phi[i].Ncomp());
     }
-    Ncomponents = mrcpp::mpi::allreduce_max(Ncomponents, mrcpp::mpi::comm_wrk); // also on a rank that owns no orbital
+    Ncomponents = mrcpp::mpi::allreduce_max(Ncomponents, mrcpp::mpi::comm_wrk); // same on all workers
     for (int q = 0; q < Ncomponents; q++) {
         // 1) make union tree without coefficients. Note that the ref tree is always real (in fact it has no coeff)
         FunctionTree<3> refTree(*Phi.vecMRA);
@@ -2717,7 +2720,7 @@ ComplexMatrix calc_overlap_matrix_cplx(CompFunctionVector &BraKet) {
         if (!mrcpp::mpi::my_func(i)) continue;
         Ncomponents = std::max(Ncomponents, BraKet[i].Ncomp());
     }
-    Ncomponents = mrcpp::mpi::allreduce_max(Ncomponents, mrcpp::mpi::comm_wrk); // also on a rank that owns no orbital
+    Ncomponents = mrcpp::mpi::allreduce_max(Ncomponents, mrcpp::mpi::comm_wrk); // same on all workers
     for (int l = 0; l < Ncomponents; l++) {
         // only used for serial case:
         std::vector<std::vector<ComplexDouble *>> coeffVec(N);
@@ -2839,7 +2842,6 @@ ComplexMatrix calc_overlap_matrix_cplx(CompFunctionVector &BraKet) {
 
         mrcpp::mpi::allreduce_vector(Fac, mrcpp::mpi::comm_wrk);
         for (int i = 0; i < N; i++) {
-            if (!mrcpp::mpi::my_func(BraKet[i])) continue;
             for (int j = 0; j < N; j++) { S(i, j) *= std::conj(Fac[i]) * Fac[j]; }
         }
         //Collecting the l^th component's contribution to the overlap matrix
@@ -2894,7 +2896,7 @@ ComplexMatrix calc_overlap_matrix(CompFunctionVector &BraKet) {
         if (!mrcpp::mpi::my_func(i)) continue;
         Ncomponents = std::max(Ncomponents, BraKet[i].Ncomp());
     }
-    Ncomponents = mrcpp::mpi::allreduce_max(Ncomponents, mrcpp::mpi::comm_wrk); // also on a rank that owns no orbital
+    Ncomponents = mrcpp::mpi::allreduce_max(Ncomponents, mrcpp::mpi::comm_wrk); // same on all workers
     for (int l = 0; l < Ncomponents; l++) {
         // only used for serial case:
         std::vector<std::vector<double *>> coeffVec(N);
@@ -3018,7 +3020,6 @@ ComplexMatrix calc_overlap_matrix(CompFunctionVector &BraKet) {
         }
         mrcpp::mpi::allreduce_vector(Fac, mrcpp::mpi::comm_wrk);
         for (int i = 0; i < N; i++) {
-            if (!mrcpp::mpi::my_func(i)) continue;
             for (int j = 0; j < N; j++) { S(i, j) *= std::conj(Fac[i]) * Fac[j]; }
         }
         Stot += S;
@@ -3115,7 +3116,7 @@ ComplexMatrix calc_overlap_matrix_cplx(CompFunctionVector &Bra, CompFunctionVect
         if (!mrcpp::mpi::my_func(Bra[i])) continue;
         Ncomponents = std::max(Ncomponents, Bra[i].Ncomp()); //We assume Bra/Ket have the same number of components. It would anyway be problematic otherwise
     }
-    Ncomponents = mrcpp::mpi::allreduce_max(Ncomponents, mrcpp::mpi::comm_wrk); // also on a rank that owns no orbital
+    Ncomponents = mrcpp::mpi::allreduce_max(Ncomponents, mrcpp::mpi::comm_wrk); // same on all workers
     for (int l = 0; l < Ncomponents; l++) {
         // only used for serial case:
         std::vector<std::vector<ComplexDouble *>> coeffVecBra(N);
@@ -3382,7 +3383,7 @@ ComplexMatrix calc_overlap_matrix(CompFunctionVector &Bra, CompFunctionVector &K
         if (!mrcpp::mpi::my_func(Bra[i])) continue;
         Ncomponents = std::max(Ncomponents, Bra[i].Ncomp()); //we assume Bra and Ket to have the same number of component. It would be a problem if they didn't anyway.
     }
-    Ncomponents = mrcpp::mpi::allreduce_max(Ncomponents, mrcpp::mpi::comm_wrk); // also on a rank that owns no orbital
+    Ncomponents = mrcpp::mpi::allreduce_max(Ncomponents, mrcpp::mpi::comm_wrk); // same on all workers
     // In the serial case we store the coeff pointers in coeffVec. In the mpi case the coeff are stored in the bank
     for (int l = 0; l < Ncomponents; l++) {
         // only used for serial case:
